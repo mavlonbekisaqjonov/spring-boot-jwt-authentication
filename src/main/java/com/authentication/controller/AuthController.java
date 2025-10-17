@@ -3,6 +3,7 @@ package com.authentication.controller;
 import com.authentication.model.User;
 import com.authentication.service.AuthService;
 import com.authentication.service.JwtService;
+import com.authentication.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtService jwtService;
+    private final UserService userService;
 
     @PostMapping("/register")
     public ResponseEntity<String> registerUser(@RequestBody User user) {
@@ -34,7 +36,7 @@ public class AuthController {
     public ResponseEntity<String> loginUser(@RequestBody User user) {
         try {
             User savedUser = authService.loginUser(user);
-            return ResponseEntity.ok().header("Authorization", "Bearer " + jwtService.generateToken(new HashMap<>(), savedUser)).body("User Logged In Successfully");
+            return ResponseEntity.ok().header("RefreshToken", jwtService.generateRefreshToken(user)).header("Authorization", "Bearer " + jwtService.generateToken(new HashMap<>(), savedUser)).body("User Logged In Successfully");
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("User Login Failed");
         }
@@ -63,6 +65,16 @@ public class AuthController {
             return ResponseEntity.ok().body("Successfully Changed Password");
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Failed To Change Password: " + e);
+        }
+    }
+
+    @PostMapping("/refresh-token")
+    public ResponseEntity<?> refreshToken(@RequestHeader("RefreshToken") String token) {
+
+        if (!jwtService.isTokenExpired(token) && !jwtService.isTokenBlacklisted(token)) {
+            return ResponseEntity.ok().header("Authorization", "Bearer " + jwtService.generateToken(new HashMap<>(), userService.getUserByEmail(jwtService.extractEmail(token)))).body("User Logged In Successfully");
+        } else {
+            return ResponseEntity.badRequest().body("Invalid refresh token");
         }
     }
 }
