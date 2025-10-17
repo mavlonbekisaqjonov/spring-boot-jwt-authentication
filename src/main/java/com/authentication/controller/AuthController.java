@@ -1,13 +1,11 @@
 package com.authentication.controller;
 
-import com.authentication.model.Role;
 import com.authentication.model.User;
 import com.authentication.service.AuthService;
 import com.authentication.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -18,16 +16,10 @@ import java.util.HashMap;
 public class AuthController {
 
     private final AuthService authService;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     @PostMapping("/register")
     public ResponseEntity<String> registerUser(@RequestBody User user) {
-        user.setName(user.getName());
-        user.setEmail(user.getEmail());
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(Role.USER);
-
         try {
             authService.registerUser(user);
             return ResponseEntity.ok().body("User Registered Successfully");
@@ -55,6 +47,22 @@ public class AuthController {
             return ResponseEntity.ok().body("User Logged Out Successfully");
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("User Log Out Failed: " + e);
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestParam String email) {
+        authService.sendResetToken(email);
+        return ResponseEntity.ok().body("Password Reset Email Sent");
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestParam String token, @RequestParam String newPassword) {
+        try {
+            authService.resetPassword(token, newPassword);
+            return ResponseEntity.ok().body("Successfully Changed Password");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Failed To Change Password: " + e);
         }
     }
 }
